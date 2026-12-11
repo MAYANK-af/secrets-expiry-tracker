@@ -6,6 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "alerts": "node src/jobs/runExpiryAlerts.js",
     "test": "jest --runInBand"
   },
   "dependencies": {
@@ -15,7 +16,8 @@
     "express-validator": "^7.2.1",
     "helmet": "^8.0.0",
     "mongoose": "^8.9.5",
-    "node-cron": "^3.0.3"
+    "node-cron": "^3.0.3",
+    "nodemailer": "^7.0.13"
   },
   "devDependencies": {
     "jest": "^29.7.0",
