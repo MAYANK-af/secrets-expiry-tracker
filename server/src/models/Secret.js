@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const ALERT_STATUSES = ['Expired', 'Critical', 'Warning'];
+const ALERT_STATUSES = ['Expired', 'Critical', 'Warning', '30', '7', '1'];
 
 const secretSchema = new mongoose.Schema(
   {
