@@ -24,3 +24,20 @@ describe('getExpiryStatus', () => {
     expect(() => getExpiryStatus('not-a-date', now)).toThrow(TypeError);
   });
 });
+describe('status boundaries', () => {
+    const now = new Date('2026-01-01T00:00:00.000Z');
+  const afterDaysFromNow = (days) =>
+    new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+
+  test.each([
+    [-1, 'Expired'],
+    [0, 'Expired'], // expires today
+    [1, 'Critical'],
+    [7, 'Critical'],
+    [8, 'Warning'],
+    [30, 'Warning'],
+    [31, 'Healthy'],
+  ])('%i days left -> %s', (days, expected) => {
+    expect(getExpiryStatus(afterDaysFromNow(days), now)).toBe(expected);
+  });
+});
