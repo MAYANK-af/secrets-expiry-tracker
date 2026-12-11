@@ -1,93 +1,45 @@
-const Secret = require('../models/Secret');
-const getExpiryStatus = require('../utils/status');
 const asyncHandler = require('../utils/asyncHandler');
-
-const METADATA_FIELDS = [
-  'name',
-  'type',
-  'owner',
-  'environment',
-  'expiryDate',
-  'usedIn',
-  'notes',
-  'alertsSent'
-];
-
-function pickMetadata(body) {
-  return METADATA_FIELDS.reduce((metadata, field) => {
-    if (Object.prototype.hasOwnProperty.call(body, field)) metadata[field] = body[field];
-    return metadata;
-  }, {});
-}
-
-function withStatus(secret, now = new Date()) {
-  const item = secret.toJSON();
-  item.status = getExpiryStatus(item.expiryDate, now);
-  return item;
-}
+const secretsService = require('../services/secretsService');
 
 function notFound(res) {
   return res.status(404).json({ error: 'Secret not found.' });
 }
 
 exports.createSecret = asyncHandler(async (req, res) => {
-  const secret = await Secret.create(pickMetadata(req.body));
-  return res.status(201).json(withStatus(secret));
+  const secret = await secretsService.createSecret(req.body);
+  return res.status(201).json(secret);
 });
 
 exports.getSecrets = asyncHandler(async (req, res) => {
-  const { status, owner, environment, type } = req.query;
-  const filter = {};
-  if (owner) filter.owner = owner;
-  if (environment) filter.environment = environment;
-  if (type) filter.type = type;
-
-  const secrets = await Secret.find(filter).sort({ expiryDate: 1 });
-  const now = new Date();
-  const results = secrets.map((secret) => withStatus(secret, now));
-  return res.json(status ? results.filter((secret) => secret.status === status) : results);
+  const secrets = await secretsService.getSecrets(req.query);
+  return res.json(secrets);
 });
 
 exports.getSecret = asyncHandler(async (req, res) => {
-  const secret = await Secret.findById(req.params.id);
+  const secret = await secretsService.getSecret(req.params.id);
   if (!secret) return notFound(res);
-  return res.json(withStatus(secret));
+  return res.json(secret);
 });
 
 exports.replaceSecret = asyncHandler(async (req, res) => {
-  const secret = await Secret.findByIdAndUpdate(
-    req.params.id,
-    pickMetadata(req.body),
-    { new: true, runValidators: true, overwrite: true }
-  );
+  const secret = await secretsService.replaceSecret(req.params.id, req.body);
   if (!secret) return notFound(res);
-  return res.json(withStatus(secret));
+  return res.json(secret);
 });
 
 exports.deleteSecret = asyncHandler(async (req, res) => {
-  const secret = await Secret.findByIdAndDelete(req.params.id);
+  const secret = await secretsService.deleteSecret(req.params.id);
   if (!secret) return notFound(res);
   return res.status(204).send();
 });
 
 exports.renewSecret = asyncHandler(async (req, res) => {
-  const secret = await Secret.findByIdAndUpdate(
-    req.params.id,
-    { expiryDate: req.body.expiryDate, alertsSent: [] },
-    { new: true, runValidators: true }
-  );
+  const secret = await secretsService.renewSecret(req.params.id, req.body.expiryDate);
   if (!secret) return notFound(res);
-  return res.json(withStatus(secret));
+  return res.json(secret);
 });
 
 exports.getSummary = asyncHandler(async (_req, res) => {
-  const secrets = await Secret.find({}, { expiryDate: 1 });
-  const summary = { total: secrets.length, Expired: 0, Critical: 0, Warning: 0, Healthy: 0 };
-  const now = new Date();
-
-  for (const secret of secrets) {
-    summary[getExpiryStatus(secret.expiryDate, now)] += 1;
-  }
-
+  const summary = await secretsService.getSummary();
   return res.json(summary);
 });
