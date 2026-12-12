@@ -51,9 +51,9 @@ secrets-expiry-tracker/
 │   │   ├── middleware/      # validation, async error wrapper, error handler
 │   │   ├── utils/           # pure status-calculation logic
 │   │   ├── jobs/            # daily cron job + one-shot runner
-│   │   ├── tests/           # Jest + Supertest suites
-│   │   ├── app.js
-│   │   └── server.js
+│   │   └── tests/           # Jest + Supertest suites
+│   ├── app.js
+│   ├── server.js
 │   ├── .env.example
 │   └── package.json
 ├── client/                  # React (Vite) frontend
@@ -107,6 +107,8 @@ npm start
 You should see: `Secrets Expiry Tracker API listening on port 3000`.
 
 ### 2. Run the frontend
+
+Only `server/.env` is needed — the client has no `.env` file and uses `http://localhost:3000/api` from `client/src/api.js`.
 
 In a separate terminal:
 
@@ -162,7 +164,7 @@ Code0 (with GitHub Copilot CLI as the backing agent) was used throughout this bu
 
 **Task 2 — React frontend.** Planned a Vite/React client with a dashboard, filterable list, and add/edit form matching the backend's exact fields and endpoints. The first plan (in a continuing chat thread) returned only a text outline with no buildable plan — I started a fresh Code0 chat, which produced a proper, approvable plan. I asked for two additions before approving: a confirmed delete action and a renew action, plus color-coded status badges.
 
-**Task 2b — Blank page debugging.** After the build, the app loaded a blank page with a `React is not defined` console error. I diagnosed it myself via DevTools — the client had no `vite.config.js` or `@vitejs/plugin-react`, so JSX wasn't compiling. Fixed by installing the plugin and adding the config.
+**Task 2b — Blank page debugging.** After the build, the app loaded a blank page with a `React is not defined` console error. I diagnosed it myself via DevTools and fixed it by adding `import React from 'react'` in `App.jsx` (the client has no `vite.config.js`; Vite handles JSX through esbuild).
 
 **Task 2c/2d — Manual testing and boundary logic.** By manually adding secrets with expiry dates before, on, and after "today," I found that a secret expiring today is classified as Expired rather than Critical. I decided to keep this behavior (credentials can stop working on their expiry date) and documented it explicitly in this README, then asked Code0 to add boundary tests for -1, 0, 1, 7, 8, 30, and 31 days. The first attempt at adding these tests failed with a scoping bug (`now is not defined`) that I diagnosed and fixed myself.
 
@@ -175,4 +177,7 @@ Code0 (with GitHub Copilot CLI as the backing agent) was used throughout this bu
 - Metadata only — no real secret values are stored, by design
 - Email alerts only (no Slack/webhook integration)
 - Single-tenant, no authentication or user accounts
+- Ethereal is for development only; production needs real SMTP
+- Atlas allows `0.0.0.0/0` for the assessment; restrict by IP in production
+- The API URL is hardcoded in the client (`client/src/api.js`)
 - `npm audit` reports some dev-dependency vulnerabilities that were not addressed, as they do not affect runtime/production code

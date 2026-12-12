@@ -49,6 +49,12 @@ function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(value));
 }
 
+const toDateInputValue = (iso) => {
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 function AppLayout() {
   return (
     <div className="app-shell">
@@ -355,7 +361,7 @@ function SecretFormPage() {
         type: secret.type || 'api_key',
         owner: secret.owner || '',
         environment: secret.environment || '',
-        expiryDate: secret.expiryDate ? new Date(secret.expiryDate).toISOString().slice(0, 10) : '',
+        expiryDate: secret.expiryDate ? toDateInputValue(secret.expiryDate) : '',
         usedIn: (secret.usedIn || []).join('\n'),
         notes: secret.notes || ''
       });
