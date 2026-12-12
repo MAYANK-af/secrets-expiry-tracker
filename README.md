@@ -172,6 +172,8 @@ Code0 (with GitHub Copilot CLI as the backing agent) was used throughout this bu
 
 **Task 4 — Service-layer refactor.** Asked Code0 to move all database access and business logic out of `secretsController.js` into a new `secretsService.js`, with no change in behavior or API contract. I checked the plan preserved the existing tests and response shapes, ran the full test suite myself afterward, reviewed both files to confirm the split was clean, and clicked through the running app to confirm identical behavior. Outcome: 29 tests passing across 4 suites, controller now thin, business logic isolated in the service layer.
 
+**Task 5 — Timezone bug in edit form.** An audit caught that editing a secret shifted its expiry date one day earlier in IST because dates were saved at local midnight (`toISOString()`) but loaded by slicing the UTC ISO string. Fixed the load side in `App.jsx` with a local-time `toDateInputValue` helper so stored data and status logic stay unchanged.
+
 ## Known limitations
 
 - Metadata only — no real secret values are stored, by design
